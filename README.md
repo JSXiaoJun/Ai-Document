@@ -6,7 +6,7 @@
 
 - `Wiki.js`：文档展示、在线编辑、搜索和版本历史
 - `PostgreSQL`：持久化页面、用户、权限和资源数据
-- `Caddy`：自动申请和续期 HTTPS 证书
+- `Caddy`：在容器内部提供压缩、安全响应头和反向代理
 - `GHCR`：GitHub Actions 自动构建并发布应用镜像
 - `bootstrap`：仅在全新数据库中创建管理员并导入初始文档
 
@@ -14,7 +14,7 @@
 
 ## 首次部署
 
-服务器需要安装 Git、Docker Engine 和 Docker Compose v2，并提前将域名解析到服务器 IP。
+服务器需要安装 Git、Docker Engine 和 Docker Compose v2。
 
 ```bash
 git clone https://github.com/JSXiaoJun/Ai-Document.git
@@ -26,7 +26,9 @@ nano .env
 至少修改以下配置：
 
 ```dotenv
-SITE_ADDRESS=docs.example.com
+SITE_URL=http://服务器IP:18321
+HTTP_BIND=0.0.0.0
+HTTP_PORT=18321
 POSTGRES_PASSWORD=使用随机生成的数据库密码
 WIKI_ADMIN_EMAIL=你的管理员邮箱
 WIKI_ADMIN_PASSWORD=使用随机生成的管理员密码
@@ -46,11 +48,23 @@ docker compose up -d
 docker compose ps
 ```
 
-访问 `https://你的域名/`。管理员通过 `/login` 登录；未登录访客只有页面和资源读取权限，不能注册或编辑。
+默认访问 `http://服务器IP:18321/`。管理员通过 `/login` 登录；未登录访客只有页面和资源读取权限，不能注册或编辑。
 
 默认使用 Markdown 在线编辑器。如需更接近飞书的所见即所得体验，可登录后进入 `Administration -> Editors` 启用 Visual Editor，再在页面操作菜单中转换编辑器；访客权限不会因此改变。
 
-如果暂时只有服务器 IP，可将 `SITE_ADDRESS` 写成 `http://服务器IP`。配置域名后再改为域名并执行 `docker compose up -d`。
+端口可以在 `.env` 的 `HTTP_PORT` 中修改。若服务器已有 Nginx、Traefik、宝塔或其他 HTTPS 入口，建议设置 `HTTP_BIND=127.0.0.1`，将域名反向代理到 `http://127.0.0.1:18321`，并把 `SITE_URL` 改为最终的 `https://文档域名`。这样不会占用宿主机的 `80/443`，TLS 证书也继续由现有入口管理。
+
+Nginx 反代示例：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:18321;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
 
 ## 初始内容
 

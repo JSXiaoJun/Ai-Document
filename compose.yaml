@@ -52,7 +52,7 @@ services:
     entrypoint: ["node", "/wiki/bootstrap/bootstrap.mjs"]
     environment:
       WIKI_BASE_URL: http://wiki:3000
-      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+      SITE_URL: ${SITE_URL:?Set SITE_URL in .env}
       WIKI_ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL:?Set WIKI_ADMIN_EMAIL in .env}
       WIKI_ADMIN_PASSWORD: ${WIKI_ADMIN_PASSWORD:?Set WIKI_ADMIN_PASSWORD in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -66,12 +66,8 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-18321}:80"
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

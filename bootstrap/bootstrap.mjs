@@ -213,7 +213,7 @@ async function importSeed(baseUrl, email, password) {
 
 async function main() {
   const baseUrl = requiredEnv('WIKI_BASE_URL').replace(/\/$/, '')
-  const siteAddress = requiredEnv('SITE_ADDRESS')
+  const siteUrl = requiredEnv('SITE_URL')
   const email = requiredEnv('WIKI_ADMIN_EMAIL').toLowerCase()
   const password = requiredEnv('WIKI_ADMIN_PASSWORD')
   const postgresPassword = requiredEnv('POSTGRES_PASSWORD')
@@ -223,6 +223,9 @@ async function main() {
   let initializedNow = false
 
   if (state.isSetup) {
+    if (/server_ip|example\.com/i.test(siteUrl)) {
+      throw new Error('SITE_URL still contains an example value; replace it with the server IP or public domain')
+    }
     if (!email.includes('@')) throw new Error('WIKI_ADMIN_EMAIL is invalid')
     if (password.length < 12 || /replace|change.?me/i.test(password)) {
       throw new Error('WIKI_ADMIN_PASSWORD must be a non-placeholder password of at least 12 characters')
@@ -236,7 +239,7 @@ async function main() {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        siteUrl: normalizeSiteUrl(siteAddress),
+        siteUrl: normalizeSiteUrl(siteUrl),
         adminEmail: email,
         adminPassword: password,
         telemetry: false

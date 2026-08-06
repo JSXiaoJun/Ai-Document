@@ -142,11 +142,17 @@ async function uploadAssets(baseUrl, token) {
 }
 
 async function createPageIfMissing(baseUrl, token, page) {
-  const existing = await graph(baseUrl, `
-    query PageByPath($path: String!, $locale: String!) {
-      pages { singleByPath(path: $path, locale: $locale) { id path } }
-    }
-  `, { path: page.path, locale: 'en' }, token)
+  let existing = { pages: { singleByPath: null } }
+  try {
+    existing = await graph(baseUrl, `
+      query PageByPath($path: String!, $locale: String!) {
+        pages { singleByPath(path: $path, locale: $locale) { id path } }
+      }
+    `, { path: page.path, locale: 'en' }, token)
+  } catch (error) {
+    // Wiki.js 2.x returns a GraphQL error instead of null for a missing page.
+    if (!/this page does not exist/i.test(error.message)) throw error
+  }
   if (existing.pages.singleByPath) {
     console.log(`Page already exists, skipping: /${page.path}`)
     return
